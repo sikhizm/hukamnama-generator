@@ -145,3 +145,91 @@ input[type="range"].u-slider {
   src: url("/fonts/LEMONMILK-Regular.otf") format("opentype");
   font-weight: 400; font-display: block;
 }
+
+/* Mobile live editor: the original canvas stays mounted while only the
+   generation panel scrolls. Desktop and the normal publishing view are unchanged. */
+@media (max-width: 1023px) {
+  .studio-live-edit {
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .studio-live-edit .studio-topbar,
+  .studio-live-edit .studio-source,
+  .studio-live-edit #mobile-share,
+  .studio-live-edit .studio-reel-target {
+    display: none;
+  }
+  .studio-live-edit .studio-mobile-nav {
+    position: relative;
+    top: auto;
+  }
+  .studio-live-edit .studio-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 44%) minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .studio-live-edit #mobile-preview {
+    order: 1;
+    overflow: hidden;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .studio-live-edit #mobile-preview > :first-child {
+    padding: 0.25rem 0.5rem;
+    gap: 0.25rem;
+  }
+  .studio-live-edit #mobile-preview [aria-label="Image preview zoom"] button {
+    min-height: 30px;
+    padding: 0.25rem 0.5rem;
+  }
+  .studio-live-edit #mobile-generate {
+    order: 2;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .studio-live-edit .studio-image-stage {
+    min-height: 0;
+    --studio-preview-x: 24px;
+    --studio-preview-y: 72px;
+  }
+  .studio-live-edit .studio-preview-inner {
+    padding: 44px 12px 28px;
+  }
+  .studio-live-edit .studio-preview-status {
+    left: 6px;
+    top: 4px;
+    max-width: calc(100% - 86px);
+    max-height: 40px;
+    gap: 2px;
+    overflow-y: auto;
+  }
+  .studio-live-edit .studio-preview-tools {
+    right: 6px;
+    top: 4px;
+    gap: 4px;
+  }
+  .studio-live-edit .studio-preview-dimensions {
+    bottom: 3px;
+    white-space: nowrap;
+  }
+  .studio-live-edit.studio-live-expanded .studio-workspace {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .studio-live-edit.studio-live-expanded #mobile-generate {
+    display: none;
+  }
+}
+
+/* In landscape, use the wider viewport for the same two-pane editor. */
+@media (max-width: 1023px) and (orientation: landscape) and (max-height: 500px) {
+  .studio-live-edit:not(.studio-live-expanded) .studio-workspace {
+    grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
