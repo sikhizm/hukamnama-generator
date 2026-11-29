@@ -23,10 +23,17 @@ assert.ok(record.translation.endsWith('॥੩॥੪॥'));
 const applied = loadedContent(record);
 assert.ok(applied.fullOriginal && applied.fullTranslation, 'full source is retained');
 assert.ok([...applied.original].length <= 250);
-assert.ok(applied.original.endsWith('॥੧॥'));
-assert.ok(applied.original.includes('ਰਹਾਉ ॥ ਅਟਲ ਭਇਓ'), 'early rahau keeps the next complete stanza');
+// The current excerpt rule extends an early Rahao only to a numbered
+// ending in the 200–250 character window. Here the next two endings
+// are at 188 and 279, so keep the complete opening Rahao and its meaning.
+assert.equal([...applied.original].length, 94);
+assert.equal(applied.original, record.original.slice(0, record.original.indexOf('ਰਹਾਉ ॥') + 'ਰਹਾਉ ॥'.length));
+assert.ok(applied.original.endsWith('॥੧॥ ਰਹਾਉ ॥'));
+assert.ok(!applied.original.includes('ਅਟਲ ਭਇਓ'));
 assert.ok(!applied.original.includes('ਜਬ ਹੀ ਸਰਨਿ'));
-assert.ok(applied.translation.includes('ਧ੍ਰੂ ਸਦਾ ਲਈ ਅਟੱਲ'));
+assert.equal(applied.translation, record.translation.slice(0, record.translation.indexOf('ਰਹਾਉ ॥') + 'ਰਹਾਉ ॥'.length).trim());
+assert.ok(applied.translation.includes('ਗਨਕਾ'));
+assert.ok(!applied.translation.includes('ਧ੍ਰੂ ਸਦਾ ਲਈ ਅਟੱਲ'));
 assert.ok(!applied.translation.includes('ਗਜ ਨੇ'));
 assert.equal(splitIntroduction(applied.original).introduction, 'ਸੋਰਠਿ ਮਹਲਾ ੯ ॥');
 for (const label of ['Ang', 'Ang/Page', 'Page', 'SGGS Ang', 'SGGS Page', 'SGGS Ang/Page', 'ਅੰਗ', 'ਪੰਨਾ']) {
