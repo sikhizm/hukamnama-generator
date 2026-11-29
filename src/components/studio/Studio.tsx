@@ -101,6 +101,10 @@ export default function Studio() {
   const [textPending, setTextPending] = useState(false);
   const [liveRecord, setLiveRecord] = useState<LiveHukamnama | null>(null);
   const [activeMobileSection, setActiveMobileSection] = useState("mobile-generate");
+  const [mobileEditing, setMobileEditing] = useState(false);
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+  const [mobileJump, setMobileJump] = useState<{ id: string } | null>(null);
+  const generationRef = useRef<HTMLElement>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -317,11 +321,14 @@ export default function Studio() {
     if (!el) return;
     const ro = new ResizeObserver(() => {
       const r = el.getBoundingClientRect();
-      setFitScale(Math.max(0.05, Math.min((r.width - 56) / preset.w, (r.height - 120) / preset.h)));
+      const styles = getComputedStyle(el);
+      const gutterX = Number.parseFloat(styles.getPropertyValue("--studio-preview-x")) || 56;
+      const gutterY = Number.parseFloat(styles.getPropertyValue("--studio-preview-y")) || 120;
+      setFitScale(Math.max(0.01, Math.min((r.width - gutterX) / preset.w, (r.height - gutterY) / preset.h)));
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [preset.w, preset.h]);
+  }, [preset.w, preset.h, mobileEditing, mobileExpanded]);
 
   /* ------------------------------------------------- layout + render */
   useEffect(() => {
@@ -492,9 +499,31 @@ export default function Studio() {
     notify("Studio reset to defaults");
   };
 
+  // Scroll after React has applied the new mobile layout. Editing sections
+  // share one independently scrolling panel and never move the canvas.
+  useEffect(() => {
+    if (!mobileJump || !window.matchMedia("(max-width: 1023px)").matches) return;
+    const target = document.getElementById(mobileJump.id);
+    if (!target) return;
+    const panel = generationRef.current;
+    if (mobileEditing && panel && panel.contains(target)) {
+      const headerHeight = panel.querySelector("h2")?.getBoundingClientRect().height ?? 0;
+      panel.scrollTo({
+        top: target === panel ? 0 : Math.max(0, panel.scrollTop + target.getBoundingClientRect().top - panel.getBoundingClientRect().top - headerHeight),
+        behavior: "instant",
+      });
+    } else {
+      target.scrollIntoView({ behavior: "instant", block: "start" });
+    }
+  }, [mobileJump, mobileEditing]);
+
   const jumpToMobileSection = (sectionId: string) => {
+    const editing = sectionId !== "mobile-preview" && sectionId !== "mobile-share";
+    if (editing && !mobileEditing) setZoom("fit");
+    setMobileEditing(editing);
+    setMobileExpanded(false);
     setActiveMobileSection(sectionId);
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setMobileJump({ id: sectionId });
   };
 
   const mobileSections = [
@@ -554,9 +583,9 @@ export default function Studio() {
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col lg:h-screen lg:overflow-hidden bg-[#0a0b10] text-zinc-200">
+    <div className={`studio-shell flex min-h-screen w-full flex-col lg:h-screen lg:overflow-hidden bg-[#0a0b10] text-zinc-200 ${mobileEditing ? "studio-live-edit" : ""} ${mobileExpanded ? "studio-live-expanded" : ""}`}>
       {/* ------------------------------------------------------- topbar */}
-      <header className="relative flex min-h-14 shrink-0 flex-wrap items-center gap-3 py-2 lg:h-14 lg:flex-nowrap lg:py-0 border-b border-white/[0.06] bg-[#0c0d13] px-4">
+      <header className="studio-topbar relative flex min-h-14 shrink-0 flex-wrap items-center gap-3 py-2 lg:h-14 lg:flex-nowrap lg:py-0 border-b border-white/[0.06] bg-[#0c0d13] px-4">
         <div className="font-pa hidden h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-amber-300 to-amber-500 text-[13px] font-bold text-zinc-950 shadow-lg shadow-amber-500/25 sm:grid">
           ਸਿ
         </div>
@@ -592,11 +621,11 @@ export default function Studio() {
         </div>
       </header>
 
-      <LiveSourceStatus onUse={useLiveHukamnama} onStatus={setLiveRecord} />
+      <div className="studio-source contents"><LiveSourceStatus onUse={useLiveHukamnama} onStatus={setLiveRecord} /></div>
 
       {/* Mobile-only quick navigation. Desktop keeps its existing three-column layout. */}
-      <nav aria-label="Quick section navigation" className="sticky top-0 z-30 border-b border-white/10 bg-[#0c0d13]/95 px-3 py-2 shadow-lg shadow-black/20 backdrop-blur lg:hidden">
-        <div className="mb-1 px-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Jump to section</div>
+      <nav aria-label="Quick section navigation" className="studio-mobile-nav sticky top-0 z-30 shrink-0 border-b border-white/10 bg-[#0c0d13]/95 px-3 py-2 shadow-lg shadow-black/20 backdrop-blur lg:hidden">
+        <div className="mb-1 flex items-center justify-between gap-2 px-1 text-[10px] font-semibold text-zinc-400"><span>{mobileEditing ? "Live editor · preview stays visible" : "Jump to section"}</span>{mobileEditing && <button type="button" onClick={() => jumpToMobileSection("mobile-preview")} className="rounded border border-white/15 px-2 py-1 text-amber-200">Done</button>}</div>
         <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {mobileSections.map((section) => (
             <button key={section.id} type="button" onClick={() => jumpToMobileSection(section.id)} aria-current={activeMobileSection === section.id ? "location" : undefined}
@@ -607,10 +636,10 @@ export default function Studio() {
         </div>
       </nav>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)_320px] xl:grid-cols-[300px_minmax(0,1fr)_350px]">
+      <div className="studio-workspace grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)_320px] xl:grid-cols-[300px_minmax(0,1fr)_350px]">
         {/* ----------------------------------------------------- sidebar */}
-        <aside id="mobile-generate" aria-label="Generation controls" className="studio-scroll order-3 min-w-0 scroll-mt-24 border-r border-white/[0.06] bg-[#0d0e14] lg:order-1 lg:overflow-y-auto">
-          <h2 className="sticky top-0 z-20 border-b border-white/10 bg-[#0d0e14] px-4 py-3 text-sm font-semibold text-amber-200">1 · Generate</h2>
+        <aside ref={generationRef} id="mobile-generate" aria-label="Generation controls" className="studio-scroll order-3 min-w-0 scroll-mt-24 border-r border-white/[0.06] bg-[#0d0e14] lg:order-1 lg:overflow-y-auto">
+          <h2 className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-white/10 bg-[#0d0e14] px-4 py-3 text-sm font-semibold text-amber-200">1 · Generate{!mobileEditing && <button type="button" onClick={() => jumpToMobileSection("mobile-typography")} className="rounded-lg border border-amber-300/30 px-2 py-1 text-xs lg:hidden">Live typography</button>}</h2>
           <section className="space-y-3 border-b border-white/10 p-4">
             <div>
               <p className="text-sm font-semibold">Sikhizm Hukamnama template</p>
@@ -653,12 +682,13 @@ export default function Studio() {
         <main id="mobile-preview" aria-label="Image and reel previews" className="order-1 flex min-h-0 min-w-0 scroll-mt-24 flex-col lg:order-2 lg:overflow-y-auto">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0d0e14] px-4 py-3">
             <h2 className="text-sm font-semibold text-amber-200">2 · Preview</h2>
+            <button type="button" aria-pressed={mobileEditing && mobileExpanded} onClick={() => { if (!mobileEditing) jumpToMobileSection("mobile-typography"); else { setZoom("fit"); setMobileExpanded(value => !value); } }} className="rounded-lg border border-amber-300/30 px-2 py-1.5 text-xs font-semibold text-amber-200 lg:hidden">{!mobileEditing ? "Live edit" : mobileExpanded ? "Back to controls" : "Expand"}</button>
             <div role="group" aria-label="Image preview zoom" className="flex gap-1">
               {(["fit", 0.25, 0.5, 1] as const).map(value => <button key={value} type="button" aria-pressed={zoom === value} onClick={() => setZoom(value)} className={`min-h-9 rounded-lg border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${zoom === value ? "border-amber-300 bg-amber-400/15 text-amber-200" : "border-white/10 text-zinc-300 hover:bg-white/10"}`}>{value === "fit" ? "Fit" : `${value * 100}%`}</button>)}
             </div>
           </div>
-          <div ref={stageRef} className="stage-bg relative min-h-[60vh] min-w-0 flex-1 overflow-hidden lg:min-h-[350px]">
-          <div className="absolute left-4 top-4 z-10 flex max-w-[70%] flex-wrap items-center gap-2">
+          <div ref={stageRef} className="studio-image-stage stage-bg relative min-h-[60vh] min-w-0 flex-1 overflow-hidden lg:min-h-[350px]">
+          <div className="studio-preview-status absolute left-4 top-4 z-10 flex max-w-[70%] flex-wrap items-center gap-2">
             {blockChip("Original", 0)}
             {blockChip("Translation", 1)}
             {layout?.warnings.map((w) => (
@@ -670,7 +700,7 @@ export default function Studio() {
               </span>
             ))}
           </div>
-          <div className="absolute right-4 top-4 z-10 flex gap-2">
+          <div className="studio-preview-tools absolute right-4 top-4 z-10 flex gap-2">
             <button
               type="button"
               onClick={() => patch({ safeArea: !state.safeArea })}
@@ -700,7 +730,7 @@ export default function Studio() {
           </div>
 
           <div tabIndex={0} role="region" aria-label="Scrollable image preview" className="absolute inset-0 overflow-auto focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-amber-300">
-            <div className="grid place-items-center px-7 pb-12 pt-16" style={{ minWidth: "100%", minHeight: "100%", width: Math.round(preset.w * scale) + 56, height: Math.round(preset.h * scale) + 120 }}>
+            <div className="studio-preview-inner grid place-items-center px-7 pb-12 pt-16" style={{ minWidth: "100%", minHeight: "100%", width: `calc(${Math.round(preset.w * scale)}px + var(--studio-preview-x, 56px))`, height: `calc(${Math.round(preset.h * scale)}px + var(--studio-preview-y, 120px))` }}>
               <div
                 style={{ width: Math.round(preset.w * scale), height: Math.round(preset.h * scale) }}
                 className="overflow-hidden rounded-lg shadow-[0_30px_90px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/10"
@@ -709,11 +739,11 @@ export default function Studio() {
               </div>
             </div>
           </div>
-          <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border border-white/[0.07] bg-black/50 px-3 py-1 font-mono text-[9.5px] text-zinc-400 backdrop-blur">
+          <div className="studio-preview-dimensions pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border border-white/[0.07] bg-black/50 px-3 py-1 font-mono text-[9.5px] text-zinc-400 backdrop-blur">
             {preset.w} × {preset.h} · {Math.round(scale * 100)}% preview · exports at 100%
           </div>
           </div>
-          <div ref={setReelTarget} className="border-t border-white/10 bg-[#0d0e14] p-4" />
+          <div ref={setReelTarget} className="studio-reel-target border-t border-white/10 bg-[#0d0e14] p-4" />
         </main>
         <aside id="mobile-share" aria-label="Sharing and publishing" className="studio-scroll order-2 min-w-0 scroll-mt-24 border-l border-white/10 bg-[#0d0e14] lg:order-3 lg:overflow-y-auto">
           <h2 className="sticky top-0 z-20 border-b border-white/10 bg-[#0d0e14] px-4 py-3 text-sm font-semibold text-emerald-200">3 · Share &amp; publish</h2>
