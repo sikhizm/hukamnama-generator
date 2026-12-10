@@ -23,19 +23,18 @@ const slokHtml = '<meta property="article:published_time" content="2026-11-21T00
 const slokContent = parseSikhizmArticleContent(slokHtml);
 assert.equal(slokContent.original, slok);
 
-// Regression: the 10 Dec 2026 Sikhizm Hukamnama has two Salok stanzas
-// (॥੧॥, ॥੨॥) followed by a separate Pauri ending at ॥੧੦॥. The full
-// passage is complete Gurbani even though section numbering is not continuous.
+// Manual-import regression: preserve the full 10 Dec 2026 passage even though
+// its Salok and Pauri numbering does not satisfy strict automatic-source rules.
 const rajKaptang = 'ਸਲੋਕ ॥ ਰਾਜ ਕਪਟੰ ਰੂਪ ਕਪਟੰ ਧਨ ਕਪਟੰ ਕੁਲ ਗਰਬਤਹ ॥ ਸੰਚੰਤਿ ਬਿਖਿਆ ਛਲੰ ਛਿਦ੍ਰੰ ਨਾਨਕ ਬਿਨੁ ਹਰਿ ਸੰਗਿ ਨ ਚਾਲਤੇ ॥੧॥ ਪੇਖੰਦੜੋ ਕੀ ਭੁਲੁ ਤੁੰਮਾ ਦਿਸਮੁ ਸੋਹਣਾ ॥ ਅਢੁ ਨ ਲਹੰਦੜੋ ਮੁਲੁ ਨਾਨਕ ਸਾਥਿ ਨ ਜੁਲਈ ਮਾਇਆ ॥੨॥ ਪਉੜੀ ॥ ਚਲਦਿਆ ਨਾਲਿ ਨ ਚਲੈ ਸੋ ਕਿਉ ਸੰਜੀਐ ॥ ਤਿਸ ਕਾ ਕਹੁ ਕਿਆ ਜਤਨੁ ਜਿਸ ਤੇ ਵੰਜੀਐ ॥ ਹਰਿ ਬਿਸਰਿਐ ਕਿਉ ਤ੍ਰਿਪਤਾਵੈ ਨਾ ਮਨੁ ਰੰਜੀਐ ॥ ਪ੍ਰਭੂ ਛੋਡਿ ਅਨ ਲਾਗੈ ਨਰਕਿ ਸਮੰਜੀਐ ॥ ਹੋਹੁ ਕ੍ਰਿਪਾਲ ਦਇਆਲ ਨਾਨਕ ਭਉ ਭੰਜੀਐ ॥੧੦॥';
-assert.equal(isCompleteGurbani(rajKaptang), true);
-assert.equal(isCompleteGurbani(rajKaptang.replace('॥੧੦॥', '॥੧੧॥')), false, 'keep the Pauri exception limited to the known ending');
 const rajKaptangHtml = '<table><tr><td>Source</td><td>Sri Guru Granth Sahib Page 708</td></tr>'
   + '<tr><td>Creator</td><td>Guru Arjan Dev Ji</td></tr></table>'
   + '<div class="su-box-content">' + rajKaptang + '</div>'
   + '<h3>4. Translation in Punjabi</h3>'
   + '<p>ਹੇ ਨਾਨਕ ਜੀ! ਇਹ ਰਾਜ ਰੂਪ ਧਨ ਤੇ (ਉੱਚੀ) ਕੁਲ ਦਾ ਮਾਣ-ਸਭ ਛਲ-ਰੂਪ ਹੈ। ਜੀਵ ਛਲ ਕਰ ਕੇ ਮਾਇਆ ਜੋੜਦੇ ਹਨ ॥੧॥</p>'
   + '<p>ਤੁੰਮਾ ਵੇਖਣ ਨੂੰ ਮੈਨੂੰ ਸੋਹਣਾ ਦਿੱਸਿਆ। ਇਹ ਮਾਇਆ ਜੀਵ ਦੇ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ ॥੨॥</p>';
-const rajKaptangContent = parseSikhizmArticleContent(rajKaptangHtml);
+assert.throws(() => parseSikhizmArticleContent(rajKaptangHtml), /Could not locate the complete Gurmukhi Hukamnama/,
+  'automatic-source validation remains unchanged for this non-sequential passage');
+const rajKaptangContent = parseSikhizmManualArticleContent(rajKaptangHtml);
 assert.equal(rajKaptangContent.original, rajKaptang);
 assert.equal(rajKaptangContent.ang, '708');
 assert.equal(rajKaptangContent.matchedAuthor, 'Guru Arjan Dev Ji');
