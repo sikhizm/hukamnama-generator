@@ -5,7 +5,7 @@ require.extensions['.ts'] = (module, filename) => {
   module._compile(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText, filename);
 };
 const { POST } = require('../src/app/api/hukamnama/sikhizm/route.ts');
-const { parseSikhizmArticleContent, parseSikhizmLiveArticle } = require('../src/lib/hukamnama/liveSource.ts');
+const { parseSikhizmArticleContent, parseSikhizmLiveArticle, isCompleteGurbani } = require('../src/lib/hukamnama/liveSource.ts');
 const { loadedContent } = require('../src/lib/hukamnama/loadedContent.ts');
 const { verifyFreshMorningState } = require('../src/lib/morningPlan.ts');
 const { defaultState } = require('../src/lib/hukamnama/defaults.ts');
@@ -22,6 +22,25 @@ const slokHtml = '<meta property="article:published_time" content="2026-11-21T00
   + '<h3>Translation in Punjabi</h3><p>ਹੇ ਨਾਨਕ ਜੀ! ਪ੍ਰਭੂ ਸਭ ਥਾਂ ਆਸਾਂ ਪੂਰੀਆਂ ਕਰਦਾ ਹੈ ॥੧॥</p>';
 const slokContent = parseSikhizmArticleContent(slokHtml);
 assert.equal(slokContent.original, slok);
+
+// Regression: the 10 Dec 2026 Sikhizm Hukamnama has two Salok stanzas
+// (॥੧॥, ॥੨॥) followed by a separate Pauri ending at ॥੧੦॥. The full
+// passage is complete Gurbani even though section numbering is not continuous.
+const rajKaptang = 'ਸਲੋਕ ॥ ਰਾਜ ਕਪਟੰ ਰੂਪ ਕਪਟੰ ਧਨ ਕਪਟੰ ਕੁਲ ਗਰਬਤਹ ॥ ਸੰਚੰਤਿ ਬਿਖਿਆ ਛਲੰ ਛਿਦ੍ਰੰ ਨਾਨਕ ਬਿਨੁ ਹਰਿ ਸੰਗਿ ਨ ਚਾਲਤੇ ॥੧॥ ਪੇਖੰਦੜੋ ਕੀ ਭੁਲੁ ਤੁੰਮਾ ਦਿਸਮੁ ਸੋਹਣਾ ॥ ਅਢੁ ਨ ਲਹੰਦੜੋ ਮੁਲੁ ਨਾਨਕ ਸਾਥਿ ਨ ਜੁਲਈ ਮਾਇਆ ॥੨॥ ਪਉੜੀ ॥ ਚਲਦਿਆ ਨਾਲਿ ਨ ਚਲੈ ਸੋ ਕਿਉ ਸੰਜੀਐ ॥ ਤਿਸ ਕਾ ਕਹੁ ਕਿਆ ਜਤਨੁ ਜਿਸ ਤੇ ਵੰਜੀਐ ॥ ਹਰਿ ਬਿਸਰਿਐ ਕਿਉ ਤ੍ਰਿਪਤਾਵੈ ਨਾ ਮਨੁ ਰੰਜੀਐ ॥ ਪ੍ਰਭੂ ਛੋਡਿ ਅਨ ਲਾਗੈ ਨਰਕਿ ਸਮੰਜੀਐ ॥ ਹੋਹੁ ਕ੍ਰਿਪਾਲ ਦਇਆਲ ਨਾਨਕ ਭਉ ਭੰਜੀਐ ॥੧੦॥';
+assert.equal(isCompleteGurbani(rajKaptang), true);
+assert.equal(isCompleteGurbani(rajKaptang.replace('॥੧੦॥', '॥੧੧॥')), false, 'keep the Pauri exception limited to the known ending');
+const rajKaptangHtml = '<table><tr><td>Source</td><td>Sri Guru Granth Sahib Page 708</td></tr>'
+  + '<tr><td>Creator</td><td>Guru Arjan Dev Ji</td></tr></table>'
+  + '<div class="su-box-content">' + rajKaptang + '</div>'
+  + '<h3>4. Translation in Punjabi</h3>'
+  + '<p>ਹੇ ਨਾਨਕ ਜੀ! ਇਹ ਰਾਜ ਰੂਪ ਧਨ ਤੇ (ਉੱਚੀ) ਕੁਲ ਦਾ ਮਾਣ-ਸਭ ਛਲ-ਰੂਪ ਹੈ। ਜੀਵ ਛਲ ਕਰ ਕੇ ਮਾਇਆ ਜੋੜਦੇ ਹਨ ॥੧॥</p>'
+  + '<p>ਤੁੰਮਾ ਵੇਖਣ ਨੂੰ ਮੈਨੂੰ ਸੋਹਣਾ ਦਿੱਸਿਆ। ਇਹ ਮਾਇਆ ਜੀਵ ਦੇ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ ॥੨॥</p>';
+const rajKaptangContent = parseSikhizmArticleContent(rajKaptangHtml);
+assert.equal(rajKaptangContent.original, rajKaptang);
+assert.equal(rajKaptangContent.ang, '708');
+assert.equal(rajKaptangContent.matchedAuthor, 'Guru Arjan Dev Ji');
+assert.ok(rajKaptangContent.translation.includes('ਹੇ ਨਾਨਕ ਜੀ!'));
+assert.ok(rajKaptangContent.translation.includes('ਤੁੰਮਾ ਵੇਖਣ ਨੂੰ'));
 assert.equal(slokContent.ang, '706');
 assert.equal(slokContent.matchedAuthor, 'Guru Arjan Dev Ji');
 assert.equal(parseSikhizmLiveArticle(slokHtml, { publishedAt: '2026-11-20T18:35:00Z', localDateISO: '2026-11-21' }, '2026-11-21').isToday, true);
