@@ -2,8 +2,17 @@ import { hukamnamaExcerpt } from "./excerpt";
 import type { LiveHukamnama } from "./liveSource";
 import type { StudioState } from "./types";
 
-/** Editable fields show the media excerpt; untouched source remains available to captions and verification. */
+/** Manual URL imports remain fully editable; automatic sources may use a media-sized excerpt. */
 export function loadedContent(record: LiveHukamnama) {
+  if (record.manualUrl) {
+    return {
+      original: record.original,
+      translation: record.translation,
+      fullOriginal: undefined,
+      fullTranslation: undefined,
+    };
+  }
+
   const excerpt = hukamnamaExcerpt(record.original, record.translation);
   return excerpt.error || excerpt.warning
     ? { original: record.original, translation: record.translation, fullOriginal: undefined, fullTranslation: undefined }
