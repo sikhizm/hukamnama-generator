@@ -423,20 +423,20 @@ export function parseSikhizmArticleContent(html: string): Pick<LiveHukamnama, "o
 export function parseSikhizmManualArticleContent(html: string): Pick<LiveHukamnama, "original" | "translation" | "ang" | "matchedAuthor" | "metadataMatched"> {
   const markedBlocks = sikhizmGurbaniBlocks(html)
     .map(block => htmlToLines(block).join(" ").trim())
-    .filter(text => /[\\u0A00-\\u0A7F]/u.test(text) && /[॥।]/u.test(text));
+    .filter(text => /[\u0A00-\u0A7F]/u.test(text) && /[॥।]/u.test(text));
   let original = markedBlocks.sort((a, b) => b.length - a.length)[0] ?? "";
 
   // Older Sikhizm layouts may not use one of the recognised Gurbani block classes.
   // In that case, read the Punjabi passage following the explicit Hukamnama heading,
   // stopping at the next article section heading.
   if (!original) {
-    const heading = /Hukamnama\\s+Darbar\\s+Sahib,\\s*Amritsar/i.exec(html);
+    const heading = /Hukamnama\s+Darbar\s+Sahib,\s*Amritsar/i.exec(html);
     if (heading) {
       const start = (heading.index ?? 0) + heading[0].length;
-      const nextHeading = /<h[1-6]\\b[^>]*>/i.exec(html.slice(start));
+      const nextHeading = /<h[1-6]\b[^>]*>/i.exec(html.slice(start));
       const section = html.slice(start, nextHeading ? start + (nextHeading.index ?? 0) : html.length);
       original = htmlToLines(section)
-        .filter(line => /[\\u0A00-\\u0A7F]/u.test(line) && /[॥।]/u.test(line))
+        .filter(line => /[\u0A00-\u0A7F]/u.test(line) && /[॥।]/u.test(line))
         .join(" ")
         .trim();
     }
@@ -447,9 +447,9 @@ export function parseSikhizmManualArticleContent(html: string): Pick<LiveHukamna
 
   // Manual imports retain the complete Punjabi translation section without
   // requiring Ang metadata or matching the passage against the article text.
-  const headings = [...html.matchAll(/<h([1-6])\\b[^>]*>([\\s\\S]*?)<\\/h\\1\\s*>/gi)];
+  const headings = [...html.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi)];
   const translationHeading = headings.find(item =>
-    /^(?:\\d+\\.\\s*)?(?:Punjabi Translation|Translation in Punjabi|(?:Hukamnama )?(?:Meaning|Translation) in (?:Gurmukhi|Punjabi)(?:\\s*\\(\\s*(?:Gurmukhi|Punjabi)\\s*\\))?)(?: by Prof\\.? Sahib Singh Ji)?$/i
+    /^(?:\d+\.\s*)?(?:Punjabi Translation|Translation in Punjabi|(?:Hukamnama )?(?:Meaning|Translation) in (?:Gurmukhi|Punjabi)(?:\s*\(\s*(?:Gurmukhi|Punjabi)\s*\))?)(?: by Prof\.? Sahib Singh Ji)?$/i
       .test(htmlToLines(item[2]).join(" ")));
   let translation = "";
   if (translationHeading) {
@@ -457,16 +457,16 @@ export function parseSikhizmManualArticleContent(html: string): Pick<LiveHukamna
     const nextHeading = headings.find(item => (item.index ?? 0) >= start)?.index ?? html.length;
     const section = html.slice(start, nextHeading);
     translation = htmlToLines(section)
-      .filter(line => /[\\u0A00-\\u0A7F]/u.test(line))
-      .filter(line => !/^(?:Tags:|Previous Post|Related Entries|Short Video\\s*\\/\\s*Reel|\\d+\\.\\s*)/iu.test(line))
+      .filter(line => /[\u0A00-\u0A7F]/u.test(line))
+      .filter(line => !/^(?:Tags:|Previous Post|Related Entries|Short Video\s*\/\s*Reel|\d+\.\s*)/iu.test(line))
       .join(" ")
       .trim();
   }
 
   const ang = readSikhizmAng(html) ?? "";
-  const creatorRows = [...html.matchAll(/<tr\\b[^>]*>([\\s\\S]*?)<\\/tr\\s*>/gi)];
+  const creatorRows = [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)];
   const creators = creatorRows.flatMap(row => {
-    const cells = [...row[1].matchAll(/<t[dh]\\b[^>]*>([\\s\\S]*?)<\\/t[dh]\\s*>/gi)];
+    const cells = [...row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]\s*>/gi)];
     return cells.length === 2 && /^(?:Creator|Author|ਬਾਣੀਕਾਰ)$/iu.test(htmlToLines(cells[0][1]).join(" "))
       ? [normalizeAuthor(htmlToLines(cells[1][1]).join(" "))] : [];
   }).filter(Boolean);
