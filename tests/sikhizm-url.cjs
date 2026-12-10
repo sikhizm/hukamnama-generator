@@ -41,6 +41,27 @@ assert.equal(rajKaptangContent.matchedAuthor, 'Guru Arjan Dev Ji');
 assert.ok(rajKaptangContent.translation.includes('ਹੇ ਨਾਨਕ ਜੀ!'));
 assert.ok(rajKaptangContent.translation.includes('ਤੁੰਮਾ ਵੇਖਣ ਨੂੰ'));
 
+const fullRajTranslation = 'ਹੇ ਨਾਨਕ ਜੀ! ਇਹ ਰਾਜ ਰੂਪ ਧਨ ਤੇ (ਉੱਚੀ) ਕੁਲ ਦਾ ਮਾਣ-ਸਭ ਛਲ-ਰੂਪ ਹੈ। ਜੀਵ ਛਲ ਕਰ ਕੇ ਦੂਜਿਆਂ ਤੇ ਦੂਸ਼ਣ ਲਾ ਲਾ ਕੇ (ਕਈ ਢੰਗਾਂ ਨਾਲ) ਮਾਇਆ ਜੋੜਦੇ ਹਨ, ਪਰ ਪ੍ਰਭੂ ਦੇ ਨਾਮ ਤੋਂ ਬਿਨਾ ਕੋਈ ਭੀ ਚੀਜ਼ ਏਥੋਂ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ ॥੧॥ ਤੁੰਮਾ ਵੇਖਣ ਨੂੰ ਮੈਨੂੰ ਸੋਹਣਾ ਦਿੱਸਿਆ। ਕੀ ਇਹ ਉਕਾਈ ਲੱਗ ਗਈ? ਇਸ ਦਾ ਤਾਂ ਅੱਧੀ ਕੌਡੀ ਭੀ ਮੁੱਲ ਨਹੀਂ ਮਿਲਦਾ। ਹੇ ਨਾਨਕ ਜੀ! ਇਹ ਮਾਇਆ ਜੀਵ ਦੇ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ ॥੨॥ ਉਸ ਮਾਇਆ ਨੂੰ ਇਕੱਠੀ ਕਰਨ ਦਾ ਕੀ ਲਾਭ, ਜੋ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ? ਪ੍ਰਭੂ ਨੂੰ ਵਿਸਾਰਿਆਂ ਮਨ ਪ੍ਰਸੰਨ ਨਹੀਂ ਹੁੰਦਾ। ਹੇ ਪ੍ਰਭੂ! ਕਿਰਪਾ ਕਰ, ਦਇਆ ਕਰ, ਨਾਨਕ ਦਾ ਸਹਿਮ ਦੂਰ ਕਰ ਦੇਹ ॥੧੦॥';
+const manualLoaded = loadedContent({
+  ...rajKaptangContent,
+  original: rajKaptang,
+  translation: fullRajTranslation,
+  manualUrl: 'https://sikhizm.com/raj-kaptang-roop-kaptang/',
+});
+assert.equal(manualLoaded.original, rajKaptang, 'manual import textareas retain the entire Gurbani passage');
+assert.equal(manualLoaded.translation, fullRajTranslation, 'manual import textareas retain the entire Punjabi translation');
+assert.equal(manualLoaded.fullOriginal, undefined);
+assert.equal(manualLoaded.fullTranslation, undefined);
+const automaticLoaded = loadedContent({
+  ...rajKaptangContent,
+  original: rajKaptang,
+  translation: fullRajTranslation,
+  manualUrl: undefined,
+});
+assert.ok(automaticLoaded.original.length < rajKaptang.length,
+  'automatic source imports retain their existing media excerpt behaviour');
+assert.equal(automaticLoaded.fullOriginal, rajKaptang);
+
  
 // Manual URL imports preserve marked source text even when it does not satisfy
 // automatic-fetch completeness rules or has no Ang/Creator metadata.
