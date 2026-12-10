@@ -60,7 +60,8 @@ assert.equal(manualOnlyContent.matchedAuthor, null, 'manual import allows missin
 assert.equal(slokContent.ang, '706');
 assert.equal(slokContent.matchedAuthor, 'Guru Arjan Dev Ji');
 assert.equal(parseSikhizmLiveArticle(slokHtml, { publishedAt: '2026-11-20T18:35:00Z', localDateISO: '2026-11-21' }, '2026-11-21').isToday, true);
-assert.equal(parseSikhizmArticleContent(slokHtml.replace('॥੩॥', '')).original, slok.replace('॥੩॥', ''), false);
+assert.throws(() => parseSikhizmArticleContent(slokHtml.replace('॥੩॥', '')), /Could not locate the complete Gurmukhi Hukamnama/,
+  'strict daily parser rejects an incomplete Gurbani ending');
 
 const url = 'https://sikhizm.com/man-re-prabh-ki-saran-bichaaro/';
 const request = body => new Request('https://app.example/api/hukamnama/sikhizm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
