@@ -266,6 +266,28 @@ export function isCompleteGurbani(text: string): boolean {
   const slokOpening = /^ਸਲੋਕੁ?\s*[॥।]/u.test(text.trim());
   const sequential = numbered.length >= 2 && numbered.every((value, index) => value === index + 1);
   if (slokOpening && sequential && !/[(),:!?=]/u.test(text)) return true;
+
+  // Some complete Hukamnamas contain two numbered Salok verses followed by
+  // a separately numbered Pauri. The Pauri may close at ॥੧੦॥, so the full
+  // passage is intentionally not one continuous 1..N stanza sequence.
+  // Keep this exception narrow: require the exact Salok → Pauri structure,
+  // consecutive Salok markers beginning at 1, a numbered Pauri ending at 10,
+  // and the same punctuation/character safeguards as other accepted blocks.
+  const pauriIndex = text.indexOf("ਪਉੜੀ");
+  if (slokOpening && pauriIndex > 0 && !/[(),:!?=]/u.test(text)) {
+    const salokText = text.slice(0, pauriIndex);
+    const pauriText = text.slice(pauriIndex + "ਪਉੜੀ".length);
+    const salokNumbers = [...salokText.matchAll(/[॥।]\s*([੦-੯0-9]+)\s*[॥।]/gu)].map(match =>
+      Number(match[1].replace(/[੦-੯]/gu, digit => GURMUKHI_DIGITS[digit] ?? digit)));
+    const pauriNumbers = [...pauriText.matchAll(/[॥।]\s*([੦-੯0-9]+)\s*[॥।]/gu)].map(match =>
+      Number(match[1].replace(/[੦-੯]/gu, digit => GURMUKHI_DIGITS[digit] ?? digit)));
+    const completeSalokSection = salokNumbers.length >= 2
+      && salokNumbers.every((value, index) => value === index + 1);
+    const completePauriSection = pauriNumbers.length >= 1
+      && pauriNumbers.at(-1) === 10
+      && /[॥।]\s*(?:੧੦|10)\s*[॥।]\s*$/u.test(text);
+    if (completeSalokSection && completePauriSection) return true;
+  }
   // Other headerless passages retain the stricter double-numbered ending.
   return !/[(),:!?=]/u.test(text) && numbered.length >= 2
     && /[॥।]\s*[੦-੯0-9]+\s*[॥।]\s*[੦-੯0-9]+\s*[॥।]\s*$/u.test(text);
