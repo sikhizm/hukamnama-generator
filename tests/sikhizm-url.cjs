@@ -5,7 +5,7 @@ require.extensions['.ts'] = (module, filename) => {
   module._compile(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText, filename);
 };
 const { POST } = require('../src/app/api/hukamnama/sikhizm/route.ts');
-const { parseSikhizmArticleContent, parseSikhizmLiveArticle, isCompleteGurbani } = require('../src/lib/hukamnama/liveSource.ts');
+const { parseSikhizmArticleContent, parseSikhizmManualArticleContent, parseSikhizmLiveArticle, isCompleteGurbani } = require('../src/lib/hukamnama/liveSource.ts');
 const { loadedContent } = require('../src/lib/hukamnama/loadedContent.ts');
 const { verifyFreshMorningState } = require('../src/lib/morningPlan.ts');
 const { defaultState } = require('../src/lib/hukamnama/defaults.ts');
@@ -41,6 +41,23 @@ assert.equal(rajKaptangContent.ang, '708');
 assert.equal(rajKaptangContent.matchedAuthor, 'Guru Arjan Dev Ji');
 assert.ok(rajKaptangContent.translation.includes('ਹੇ ਨਾਨਕ ਜੀ!'));
 assert.ok(rajKaptangContent.translation.includes('ਤੁੰਮਾ ਵੇਖਣ ਨੂੰ'));
+
+ 
+// Manual URL imports preserve marked source text even when it does not satisfy
+// automatic-fetch completeness rules or has no Ang/Creator metadata.
+const manualOnlyGurbani = 'ਸਲੋਕ ॥ ਪਹਿਲੀ ਪੰਕਤੀ ॥੧॥ ਪਉੜੀ ॥ ਵੱਖਰੀ ਬਣਤਰ ਵਾਲੀ ਪੰਕਤੀ ॥੭॥';
+assert.equal(isCompleteGurbani(manualOnlyGurbani), false, 'this intentionally fails strict daily-source completeness');
+const manualOnlyHtml = '<h3>Hukamnama Darbar Sahib, Amritsar</h3>'
+  + '<div class="su-box-content">' + manualOnlyGurbani + '</div>'
+  + '<h3>4. Translation in Punjabi</h3>'
+  + '<p>ਪਹਿਲਾ ਪੂਰਾ ਪੰਜਾਬੀ ਅਰਥ, ਜਿਸ ਨੂੰ ਮੈਨੂਅਲ ਇੰਪੋਰਟ ਨੇ ਬਿਨਾਂ ਕੱਟੇ ਸੰਭਾਲਣਾ ਹੈ।</p>'
+  + '<p>ਦੂਜਾ ਪੈਰਾ ਵੀ ਪੂਰਾ ਸੰਭਾਲਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ ॥੭॥</p>';
+const manualOnlyContent = parseSikhizmManualArticleContent(manualOnlyHtml);
+assert.equal(manualOnlyContent.original, manualOnlyGurbani);
+assert.equal(manualOnlyContent.translation,
+  'ਪਹਿਲਾ ਪੂਰਾ ਪੰਜਾਬੀ ਅਰਥ, ਜਿਸ ਨੂੰ ਮੈਨੂਅਲ ਇੰਪੋਰਟ ਨੇ ਬਿਨਾਂ ਕੱਟੇ ਸੰਭਾਲਣਾ ਹੈ। ਦੂਜਾ ਪੈਰਾ ਵੀ ਪੂਰਾ ਸੰਭਾਲਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ ॥੭॥');
+assert.equal(manualOnlyContent.ang, '', 'manual import allows missing Ang metadata');
+assert.equal(manualOnlyContent.matchedAuthor, null, 'manual import allows missing Creator metadata');
 assert.equal(slokContent.ang, '706');
 assert.equal(slokContent.matchedAuthor, 'Guru Arjan Dev Ji');
 assert.equal(parseSikhizmLiveArticle(slokHtml, { publishedAt: '2026-11-20T18:35:00Z', localDateISO: '2026-11-21' }, '2026-11-21').isToday, true);
@@ -54,6 +71,18 @@ class FixedDate extends realDate { constructor(value) { super(value === undefine
 (async () => {
   global.Date = FixedDate;
   let calls = [];
+
+  // The manual URL endpoint must accept complete editable source text without
+  // applying strict daily-source validation, while still marking it unverified.
+  global.fetch = async () => page(manualOnlyHtml);
+  const permissiveResponse = await POST(request({ url: 'https://sikhizm.com/manual-permissive-example/', translation: false }));
+  assert.equal(permissiveResponse.status, 200);
+  const permissiveRecord = await permissiveResponse.json();
+  assert.equal(permissiveRecord.original, manualOnlyGurbani);
+  assert.equal(permissiveRecord.translation, manualOnlyContent.translation);
+  assert.equal(permissiveRecord.ang, '');
+  assert.equal(permissiveRecord.isToday, false);
+  assert.ok(permissiveRecord.manualUrl);
   global.fetch = async (url, options) => { calls.push([String(url), options]); return page(); };
   // The same ਸਲੋਕ-first article must work through the authenticated manual import.
   global.fetch = async () => page(slokHtml);
