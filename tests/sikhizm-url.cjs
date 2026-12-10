@@ -57,6 +57,12 @@ assert.equal(manualOnlyContent.translation,
   'ਪਹਿਲਾ ਪੂਰਾ ਪੰਜਾਬੀ ਅਰਥ, ਜਿਸ ਨੂੰ ਮੈਨੂਅਲ ਇੰਪੋਰਟ ਨੇ ਬਿਨਾਂ ਕੱਟੇ ਸੰਭਾਲਣਾ ਹੈ। ਦੂਜਾ ਪੈਰਾ ਵੀ ਪੂਰਾ ਸੰਭਾਲਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ ॥੭॥');
 assert.equal(manualOnlyContent.ang, '', 'manual import allows missing Ang metadata');
 assert.equal(manualOnlyContent.matchedAuthor, null, 'manual import allows missing Creator metadata');
+const splitManualGurbani = 'ਸਲੋਕ ॥ ਪਹਿਲਾ ਹਿੱਸਾ ॥੧॥ ਦੂਜਾ ਹਿੱਸਾ ॥੨॥';
+const splitManualHtml = '<div class="su-box-content">ਸਲੋਕ ॥ ਪਹਿਲਾ ਹਿੱਸਾ ॥੧॥</div>'
+  + '<div class="su-box-content">ਦੂਜਾ ਹਿੱਸਾ ॥੨॥</div>'
+  + '<h3>Translation in Punjabi</h3><p>ਪੂਰਾ ਅਰਥ ਇੱਥੇ ਹੈ।</p>';
+assert.equal(parseSikhizmManualArticleContent(splitManualHtml).original, splitManualGurbani,
+  'manual import joins separate marked Gurbani blocks without losing a stanza');
 assert.equal(slokContent.ang, '706');
 assert.equal(slokContent.matchedAuthor, 'Guru Arjan Dev Ji');
 assert.equal(parseSikhizmLiveArticle(slokHtml, { publishedAt: '2026-11-20T18:35:00Z', localDateISO: '2026-11-21' }, '2026-11-21').isToday, true);
