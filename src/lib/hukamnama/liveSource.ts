@@ -266,6 +266,7 @@ export function isCompleteGurbani(text: string): boolean {
   const slokOpening = /^ਸਲੋਕੁ?\s*[॥।]/u.test(text.trim());
   const sequential = numbered.length >= 2 && numbered.every((value, index) => value === index + 1);
   if (slokOpening && sequential && !/[(),:!?=]/u.test(text)) return true;
+
   // Other headerless passages retain the stricter double-numbered ending.
   return !/[(),:!?=]/u.test(text) && numbered.length >= 2
     && /[॥।]\s*[੦-੯0-9]+\s*[॥।]\s*[੦-੯0-9]+\s*[॥।]\s*$/u.test(text);
@@ -389,6 +390,72 @@ export function parseSikhizmArticleContent(html: string): Pick<LiveHukamnama, "o
   const matchedAuthor = new Set(creators).size === 1 ? creators[0] : null;
 
   const translation = parseSikhizmPunjabiTranslation(html, original, ang) ?? "";
+  return { original, translation, ang, matchedAuthor, metadataMatched: Boolean(matchedAuthor) };
+}
+
+
+/** Extract the complete marked Gurbani and Punjabi translation for an operator-selected URL.
+ * This is intentionally permissive: manual imports are editable source material, not
+ * proof of a verified daily Hukamnama. Do not apply isCompleteGurbani or daily-source
+ * acceptance rules here; those remain in parseSikhizmArticleContent/parseSikhizmLiveArticle.
+ */
+export function parseSikhizmManualArticleContent(html: string): Pick<LiveHukamnama, "original" | "translation" | "ang" | "matchedAuthor" | "metadataMatched"> {
+  const markedBlocks = [...new Set(sikhizmGurbaniBlocks(html)
+    .map(block => htmlToLines(block).join(" ").trim())
+    .filter(text => /[\u0A00-\u0A7F]/u.test(text) && /[॥।]/u.test(text)))];
+  // Prefer outer marked blocks when they contain nested marked blocks, but
+  // concatenate separate sibling Gurbani blocks so no stanza is silently lost.
+  const topLevelBlocks = markedBlocks.filter((candidate, index) =>
+    !markedBlocks.some((other, otherIndex) =>
+      otherIndex !== index && other.length > candidate.length && other.includes(candidate)));
+  let original = topLevelBlocks.join(" ").trim();
+
+  // Older Sikhizm layouts may not use one of the recognised Gurbani block classes.
+  // In that case, read the Punjabi passage following the explicit Hukamnama heading,
+  // stopping at the next article section heading.
+  if (!original) {
+    const heading = /Hukamnama\s+Darbar\s+Sahib,\s*Amritsar/i.exec(html);
+    if (heading) {
+      const start = (heading.index ?? 0) + heading[0].length;
+      const nextHeading = /<h[1-6]\b[^>]*>/i.exec(html.slice(start));
+      const section = html.slice(start, nextHeading ? start + (nextHeading.index ?? 0) : html.length);
+      original = htmlToLines(section)
+        .filter(line => /[\u0A00-\u0A7F]/u.test(line) && /[॥।]/u.test(line))
+        .join(" ")
+        .trim();
+    }
+  }
+  if (!original) {
+    throw new Error("Could not locate the Gurbani text block in this Sikhizm post. No new text was applied.");
+  }
+
+  // Manual imports retain the complete Punjabi translation section without
+  // requiring Ang metadata or matching the passage against the article text.
+  const headings = [...html.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi)];
+  const translationHeading = headings.find(item =>
+    /^(?:\d+\.\s*)?(?:Punjabi Translation|Translation in Punjabi|(?:Hukamnama )?(?:Meaning|Translation) in (?:Gurmukhi|Punjabi)(?:\s*\(\s*(?:Gurmukhi|Punjabi)\s*\))?)(?: by Prof\.? Sahib Singh Ji)?$/i
+      .test(htmlToLines(item[2]).join(" ")));
+  let translation = "";
+  if (translationHeading) {
+    const start = (translationHeading.index ?? 0) + translationHeading[0].length;
+    const nextHeading = headings.find(item => (item.index ?? 0) >= start)?.index ?? html.length;
+    const section = html.slice(start, nextHeading);
+    translation = htmlToLines(section)
+      .filter(line => /[\u0A00-\u0A7F]/u.test(line))
+      .filter(line => !/^(?:Tags:|Previous Post|Related Entries|Short Video\s*\/\s*Reel|\d+\.\s*)/iu.test(line))
+      .join(" ")
+      .trim();
+  }
+
+  const ang = readSikhizmAng(html) ?? "";
+  const creatorRows = [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)];
+  const creators = creatorRows.flatMap(row => {
+    const cells = [...row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]\s*>/gi)];
+    return cells.length === 2 && /^(?:Creator|Author|ਬਾਣੀਕਾਰ)$/iu.test(htmlToLines(cells[0][1]).join(" "))
+      ? [normalizeAuthor(htmlToLines(cells[1][1]).join(" "))] : [];
+  }).filter(Boolean);
+  const matchedAuthor = new Set(creators).size === 1 ? creators[0] : null;
+
   return { original, translation, ang, matchedAuthor, metadataMatched: Boolean(matchedAuthor) };
 }
 

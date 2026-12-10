@@ -5,7 +5,7 @@ require.extensions['.ts'] = (module, filename) => {
   module._compile(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText, filename);
 };
 const { POST } = require('../src/app/api/hukamnama/sikhizm/route.ts');
-const { parseSikhizmArticleContent, parseSikhizmLiveArticle } = require('../src/lib/hukamnama/liveSource.ts');
+const { parseSikhizmArticleContent, parseSikhizmManualArticleContent, parseSikhizmLiveArticle, isCompleteGurbani } = require('../src/lib/hukamnama/liveSource.ts');
 const { loadedContent } = require('../src/lib/hukamnama/loadedContent.ts');
 const { verifyFreshMorningState } = require('../src/lib/morningPlan.ts');
 const { defaultState } = require('../src/lib/hukamnama/defaults.ts');
@@ -22,10 +22,52 @@ const slokHtml = '<meta property="article:published_time" content="2026-11-21T00
   + '<h3>Translation in Punjabi</h3><p>ਹੇ ਨਾਨਕ ਜੀ! ਪ੍ਰਭੂ ਸਭ ਥਾਂ ਆਸਾਂ ਪੂਰੀਆਂ ਕਰਦਾ ਹੈ ॥੧॥</p>';
 const slokContent = parseSikhizmArticleContent(slokHtml);
 assert.equal(slokContent.original, slok);
+
+// Manual-import regression: preserve the full 10 Dec 2026 passage even though
+// its Salok and Pauri numbering does not satisfy strict automatic-source rules.
+const rajKaptang = 'ਸਲੋਕ ॥ ਰਾਜ ਕਪਟੰ ਰੂਪ ਕਪਟੰ ਧਨ ਕਪਟੰ ਕੁਲ ਗਰਬਤਹ ॥ ਸੰਚੰਤਿ ਬਿਖਿਆ ਛਲੰ ਛਿਦ੍ਰੰ ਨਾਨਕ ਬਿਨੁ ਹਰਿ ਸੰਗਿ ਨ ਚਾਲਤੇ ॥੧॥ ਪੇਖੰਦੜੋ ਕੀ ਭੁਲੁ ਤੁੰਮਾ ਦਿਸਮੁ ਸੋਹਣਾ ॥ ਅਢੁ ਨ ਲਹੰਦੜੋ ਮੁਲੁ ਨਾਨਕ ਸਾਥਿ ਨ ਜੁਲਈ ਮਾਇਆ ॥੨॥ ਪਉੜੀ ॥ ਚਲਦਿਆ ਨਾਲਿ ਨ ਚਲੈ ਸੋ ਕਿਉ ਸੰਜੀਐ ॥ ਤਿਸ ਕਾ ਕਹੁ ਕਿਆ ਜਤਨੁ ਜਿਸ ਤੇ ਵੰਜੀਐ ॥ ਹਰਿ ਬਿਸਰਿਐ ਕਿਉ ਤ੍ਰਿਪਤਾਵੈ ਨਾ ਮਨੁ ਰੰਜੀਐ ॥ ਪ੍ਰਭੂ ਛੋਡਿ ਅਨ ਲਾਗੈ ਨਰਕਿ ਸਮੰਜੀਐ ॥ ਹੋਹੁ ਕ੍ਰਿਪਾਲ ਦਇਆਲ ਨਾਨਕ ਭਉ ਭੰਜੀਐ ॥੧੦॥';
+const rajKaptangHtml = '<table><tr><td>Source</td><td>Sri Guru Granth Sahib Page 708</td></tr>'
+  + '<tr><td>Creator</td><td>Guru Arjan Dev Ji</td></tr></table>'
+  + '<div class="su-box-content">' + rajKaptang + '</div>'
+  + '<h3>4. Translation in Punjabi</h3>'
+  + '<p>ਹੇ ਨਾਨਕ ਜੀ! ਇਹ ਰਾਜ ਰੂਪ ਧਨ ਤੇ (ਉੱਚੀ) ਕੁਲ ਦਾ ਮਾਣ-ਸਭ ਛਲ-ਰੂਪ ਹੈ। ਜੀਵ ਛਲ ਕਰ ਕੇ ਮਾਇਆ ਜੋੜਦੇ ਹਨ ॥੧॥</p>'
+  + '<p>ਤੁੰਮਾ ਵੇਖਣ ਨੂੰ ਮੈਨੂੰ ਸੋਹਣਾ ਦਿੱਸਿਆ। ਇਹ ਮਾਇਆ ਜੀਵ ਦੇ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ ॥੨॥</p>';
+assert.throws(() => parseSikhizmArticleContent(rajKaptangHtml), /Could not locate the complete Gurmukhi Hukamnama/,
+  'automatic-source validation remains unchanged for this non-sequential passage');
+const rajKaptangContent = parseSikhizmManualArticleContent(rajKaptangHtml);
+assert.equal(rajKaptangContent.original, rajKaptang);
+assert.equal(rajKaptangContent.ang, '708');
+assert.equal(rajKaptangContent.matchedAuthor, 'Guru Arjan Dev Ji');
+assert.ok(rajKaptangContent.translation.includes('ਹੇ ਨਾਨਕ ਜੀ!'));
+assert.ok(rajKaptangContent.translation.includes('ਤੁੰਮਾ ਵੇਖਣ ਨੂੰ'));
+
+ 
+// Manual URL imports preserve marked source text even when it does not satisfy
+// automatic-fetch completeness rules or has no Ang/Creator metadata.
+const manualOnlyGurbani = 'ਸਲੋਕ ॥ ਪਹਿਲੀ ਪੰਕਤੀ ॥੧॥ ਪਉੜੀ ॥ ਵੱਖਰੀ ਬਣਤਰ ਵਾਲੀ ਪੰਕਤੀ ॥੭॥';
+assert.equal(isCompleteGurbani(manualOnlyGurbani), false, 'this intentionally fails strict daily-source completeness');
+const manualOnlyHtml = '<h3>Hukamnama Darbar Sahib, Amritsar</h3>'
+  + '<div class="su-box-content">' + manualOnlyGurbani + '</div>'
+  + '<h3>4. Translation in Punjabi</h3>'
+  + '<p>ਪਹਿਲਾ ਪੂਰਾ ਪੰਜਾਬੀ ਅਰਥ, ਜਿਸ ਨੂੰ ਮੈਨੂਅਲ ਇੰਪੋਰਟ ਨੇ ਬਿਨਾਂ ਕੱਟੇ ਸੰਭਾਲਣਾ ਹੈ।</p>'
+  + '<p>ਦੂਜਾ ਪੈਰਾ ਵੀ ਪੂਰਾ ਸੰਭਾਲਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ ॥੭॥</p>';
+const manualOnlyContent = parseSikhizmManualArticleContent(manualOnlyHtml);
+assert.equal(manualOnlyContent.original, manualOnlyGurbani);
+assert.equal(manualOnlyContent.translation,
+  'ਪਹਿਲਾ ਪੂਰਾ ਪੰਜਾਬੀ ਅਰਥ, ਜਿਸ ਨੂੰ ਮੈਨੂਅਲ ਇੰਪੋਰਟ ਨੇ ਬਿਨਾਂ ਕੱਟੇ ਸੰਭਾਲਣਾ ਹੈ। ਦੂਜਾ ਪੈਰਾ ਵੀ ਪੂਰਾ ਸੰਭਾਲਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ ॥੭॥');
+assert.equal(manualOnlyContent.ang, '', 'manual import allows missing Ang metadata');
+assert.equal(manualOnlyContent.matchedAuthor, null, 'manual import allows missing Creator metadata');
+const splitManualGurbani = 'ਸਲੋਕ ॥ ਪਹਿਲਾ ਹਿੱਸਾ ॥੧॥ ਦੂਜਾ ਹਿੱਸਾ ॥੨॥';
+const splitManualHtml = '<div class="su-box-content">ਸਲੋਕ ॥ ਪਹਿਲਾ ਹਿੱਸਾ ॥੧॥</div>'
+  + '<div class="su-box-content">ਦੂਜਾ ਹਿੱਸਾ ॥੨॥</div>'
+  + '<h3>Translation in Punjabi</h3><p>ਪੂਰਾ ਅਰਥ ਇੱਥੇ ਹੈ।</p>';
+assert.equal(parseSikhizmManualArticleContent(splitManualHtml).original, splitManualGurbani,
+  'manual import joins separate marked Gurbani blocks without losing a stanza');
 assert.equal(slokContent.ang, '706');
 assert.equal(slokContent.matchedAuthor, 'Guru Arjan Dev Ji');
 assert.equal(parseSikhizmLiveArticle(slokHtml, { publishedAt: '2026-11-20T18:35:00Z', localDateISO: '2026-11-21' }, '2026-11-21').isToday, true);
-assert.equal(parseSikhizmArticleContent(slokHtml.replace('॥੩॥', '')).original, slok.replace('॥੩॥', ''), false);
+assert.throws(() => parseSikhizmArticleContent(slokHtml.replace('॥੩॥', '')), /Could not locate the complete Gurmukhi Hukamnama/,
+  'strict daily parser rejects an incomplete Gurbani ending');
 
 const url = 'https://sikhizm.com/man-re-prabh-ki-saran-bichaaro/';
 const request = body => new Request('https://app.example/api/hukamnama/sikhizm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -35,6 +77,18 @@ class FixedDate extends realDate { constructor(value) { super(value === undefine
 (async () => {
   global.Date = FixedDate;
   let calls = [];
+
+  // The manual URL endpoint must accept complete editable source text without
+  // applying strict daily-source validation, while still marking it unverified.
+  global.fetch = async () => page(manualOnlyHtml);
+  const permissiveResponse = await POST(request({ url: 'https://sikhizm.com/manual-permissive-example/', translation: false }));
+  assert.equal(permissiveResponse.status, 200);
+  const permissiveRecord = await permissiveResponse.json();
+  assert.equal(permissiveRecord.original, manualOnlyGurbani);
+  assert.equal(permissiveRecord.translation, manualOnlyContent.translation);
+  assert.equal(permissiveRecord.ang, '');
+  assert.equal(permissiveRecord.isToday, false);
+  assert.ok(permissiveRecord.manualUrl);
   global.fetch = async (url, options) => { calls.push([String(url), options]); return page(); };
   // The same ਸਲੋਕ-first article must work through the authenticated manual import.
   global.fetch = async () => page(slokHtml);

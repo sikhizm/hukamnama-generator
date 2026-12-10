@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fetchArticleResource, readLimited } from "@/lib/publisher/importArticle";
-import { parseSikhizmArticleContent, type LiveHukamnama } from "@/lib/hukamnama/liveSource";
+import { parseSikhizmManualArticleContent, type LiveHukamnama } from "@/lib/hukamnama/liveSource";
 import { lookupPunjabiTranslation } from "@/lib/hukamnama/translationLookup";
 import { headingAuthor } from "@/lib/hukamnama/fallbackSources";
 import { publishedSgpcDate } from "@/lib/hukamnama/sgpcCalendar";
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       await response.body?.cancel();
       throw new Error("Use a public Sikhizm article page, not an image or download.");
     }
-    const content = parseSikhizmArticleContent(new TextDecoder().decode(await readLimited(response, 2_000_000)));
+    const content = parseSikhizmManualArticleContent(new TextDecoder().decode(await readLimited(response, 2_000_000)));
     const day = indiaClock().day;
     const date = new Date(`${day}T12:00:00Z`);
     const record: LiveHukamnama = {
