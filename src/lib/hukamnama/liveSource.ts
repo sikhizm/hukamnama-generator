@@ -400,10 +400,15 @@ export function parseSikhizmArticleContent(html: string): Pick<LiveHukamnama, "o
  * acceptance rules here; those remain in parseSikhizmArticleContent/parseSikhizmLiveArticle.
  */
 export function parseSikhizmManualArticleContent(html: string): Pick<LiveHukamnama, "original" | "translation" | "ang" | "matchedAuthor" | "metadataMatched"> {
-  const markedBlocks = sikhizmGurbaniBlocks(html)
+  const markedBlocks = [...new Set(sikhizmGurbaniBlocks(html)
     .map(block => htmlToLines(block).join(" ").trim())
-    .filter(text => /[\u0A00-\u0A7F]/u.test(text) && /[॥।]/u.test(text));
-  let original = markedBlocks.sort((a, b) => b.length - a.length)[0] ?? "";
+    .filter(text => /[\u0A00-\u0A7F]/u.test(text) && /[॥।]/u.test(text)))];
+  // Prefer outer marked blocks when they contain nested marked blocks, but
+  // concatenate separate sibling Gurbani blocks so no stanza is silently lost.
+  const topLevelBlocks = markedBlocks.filter((candidate, index) =>
+    !markedBlocks.some((other, otherIndex) =>
+      otherIndex !== index && other.length > candidate.length && other.includes(candidate)));
+  let original = topLevelBlocks.join(" ").trim();
 
   // Older Sikhizm layouts may not use one of the recognised Gurbani block classes.
   // In that case, read the Punjabi passage following the explicit Hukamnama heading,
