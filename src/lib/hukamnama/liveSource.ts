@@ -432,14 +432,30 @@ export function parseSikhizmManualArticleContent(html: string): Pick<LiveHukamna
   // Manual imports retain the complete Punjabi translation section without
   // requiring Ang metadata or matching the passage against the article text.
   const headings = [...html.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi)];
-  const translationHeading = headings.find(item =>
-    /^(?:\d+\.\s*)?(?:Punjabi Translation|Translation in Punjabi|(?:Hukamnama )?(?:Meaning|Translation) in (?:Gurmukhi|Punjabi)(?:\s*\(\s*(?:Gurmukhi|Punjabi)\s*\))?)(?: by Prof\.? Sahib Singh Ji)?$/i
-      .test(htmlToLines(item[2]).join(" ")));
+  const isPunjabiMeaningHeading = (value: string) => {
+    const label = htmlToLines(value).join(" ").replace(/^\d+\.\s*/, "").replace(/\s+/g, " ").trim();
+    return /(?:Punjabi|ਪੰਜਾਬੀ)/iu.test(label)
+      && /(?:Meaning|Translation|ਅਰਥ|ਵਿਆਖਿਆ|ਅਨੁਵਾਦ)/iu.test(label);
+  };
+  // Sikhizm pages can expose a short TOC/summary heading before the actual
+  // meaning section. Use the last matching content heading, not the first.
+  const translationHeading = headings.filter(item => isPunjabiMeaningHeading(item[2])).at(-1);
+  let translationStart = translationHeading
+    ? (translationHeading.index ?? 0) + translationHeading[0].length
+    : -1;
+
+  // Some WordPress layouts render the section label in a non-heading wrapper.
+  // Fall back to the last explicit Punjabi-meaning label in the article HTML.
+  if (translationStart < 0) {
+    const labels = [...html.matchAll(/(?:Hukamnama\s+)?(?:Meaning|Translation)\s+in\s+Punjabi|Punjabi\s+(?:Meaning|Translation)|ਪੰਜਾਬੀ\s+(?:ਅਰਥ|ਵਿਆਖਿਆ|ਅਨੁਵਾਦ)/giu)];
+    const label = labels.at(-1);
+    if (label) translationStart = (label.index ?? 0) + label[0].length;
+  }
+
   let translation = "";
-  if (translationHeading) {
-    const start = (translationHeading.index ?? 0) + translationHeading[0].length;
-    const nextHeading = headings.find(item => (item.index ?? 0) >= start)?.index ?? html.length;
-    const section = html.slice(start, nextHeading);
+  if (translationStart >= 0) {
+    const nextHeading = headings.find(item => (item.index ?? 0) >= translationStart)?.index ?? html.length;
+    const section = html.slice(translationStart, nextHeading);
     translation = htmlToLines(section)
       .filter(line => /[\u0A00-\u0A7F]/u.test(line))
       .filter(line => !/^(?:Tags:|Previous Post|Related Entries|Short Video\s*\/\s*Reel|\d+\.\s*)/iu.test(line))
