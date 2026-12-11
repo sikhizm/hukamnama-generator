@@ -447,7 +447,7 @@ export function parseSikhizmManualArticleContent(html: string): Pick<LiveHukamna
   // Some WordPress layouts render the section label in a non-heading wrapper.
   // Fall back to the last explicit Punjabi-meaning label in the article HTML.
   if (translationStart < 0) {
-    const labels = [...html.matchAll(/(?:Hukamnama\s+)?(?:Meaning|Translation)\s+in\s+(?:Punjabi|Gurmukhi)|(?:Punjabi|Gurmukhi)\s+(?:Meaning|Translation)|ਪੰਜਾਬੀ\s+(?:ਅਰਥ|ਵਿਆਖਿਆ|ਅਨੁਵਾਦ)/giu)];
+    const labels = [...html.matchAll(/(?:Hukamnama\s+)?(?:Meaning|Translation)\s+in\s+(?:Punjabi|Gurmukhi)|(?:Punjabi|Gurmukhi)\s+(?:Meaning|Translation)|ਪੰਜਾਬੀ\s+(?:ਅਰਥ|ਵਿਆਖਿਆ|ਅਨੁਵਾਦ)|ਗੁਰਮੁਖੀ\s+(?:ਅਰਥ|ਵਿਆਖਿਆ|ਅਨੁਵਾਦ)/giu)];
     const label = labels.at(-1);
     if (label) translationStart = (label.index ?? 0) + label[0].length;
   }
