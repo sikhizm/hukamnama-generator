@@ -7,6 +7,7 @@ require.extensions['.ts'] = (module, filename) => {
 const { POST } = require('../src/app/api/hukamnama/sikhizm/route.ts');
 const { parseSikhizmArticleContent, parseSikhizmManualArticleContent, parseSikhizmLiveArticle, isCompleteGurbani } = require('../src/lib/hukamnama/liveSource.ts');
 const { loadedContent } = require('../src/lib/hukamnama/loadedContent.ts');
+const { hukamnamaExcerpt } = require('../src/lib/hukamnama/excerpt.ts');
 const { verifyFreshMorningState } = require('../src/lib/morningPlan.ts');
 const { defaultState } = require('../src/lib/hukamnama/defaults.ts');
 const html = fs.readFileSync('tests/fixtures/sikhizm-2026-10-28.html', 'utf8');
@@ -40,6 +41,28 @@ assert.equal(rajKaptangContent.ang, '708');
 assert.equal(rajKaptangContent.matchedAuthor, 'Guru Arjan Dev Ji');
 assert.ok(rajKaptangContent.translation.includes('ਹੇ ਨਾਨਕ ਜੀ!'));
 assert.ok(rajKaptangContent.translation.includes('ਤੁੰਮਾ ਵੇਖਣ ਨੂੰ'));
+
+ 
+// 11 Dec 2026 Hum Bhikhak Bhikhari Tere: artwork excerpt must include
+// the complete first stanza and the numbered Rahao section, but not stanza 2.
+const bhikhakOriginal = 'ਰਾਗੁ ਧਨਾਸਿਰੀ ਮਹਲਾ ੩ ਘਰੁ ੪ ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ ॥ ਹਮ ਭੀਖਕ ਭੇਖਾਰੀ ਤੇਰੇ ਤੂ ਨਿਜ ਪਤਿ ਹੈ ਦਾਤਾ ॥ ਹੋਹੁ ਦੈਆਲ ਨਾਮੁ ਦੇਹੁ ਮੰਗਤ ਜਨ ਕੰਉ ਸਦਾ ਰਹਉ ਰੰਗਿ ਰਾਤਾ ॥੧॥ ਹੰਉ ਬਲਿਹਾਰੈ ਜਾਉ ਸਾਚੇ ਤੇਰੇ ਨਾਮ ਵਿਟਹੁ ॥ ਕਰਣ ਕਾਰਣ ਸਭਨਾ ਕਾ ਏਕੋ ਅਵਰੁ ਨ ਦੂਜਾ ਕੋਈ ॥੧॥ ਰਹਾਉ ॥ ਬਹੁਤੇ ਫੇਰ ਪਏ ਕਿਰਪਨ ਕਉ ਅਬ ਕਿਛੁ ਕਿਰਪਾ ਕੀਜੈ ॥ ਹੋਹੁ ਦਇਆਲ ਦਰਸਨੁ ਦੇਹੁ ਅਪੁਨਾ ਐਸੀ ਬਖਸ ਕਰੀਜੈ ॥੨॥ ਭਨਤਿ ਨਾਨਕ ਭਰਮ ਪਟ ਖੂਲ੍ਹ੍ਹੇ ਗੁਰ ਪਰਸਾਦੀ ਜਾਨਿਆ ॥ ਸਾਚੀ ਲਿਵ ਲਾਗੀ ਹੈ ਭੀਤਰਿ ਸਤਿਗੁਰ ਸਿਉ ਮਨੁ ਮਾਨਿਆ ॥੩॥੧॥੯॥';
+const bhikhakTranslation = 'ਰਾਗ ਧਨਾਸਰੀ, ਘਰ ੪ ਵਿੱਚ ਗੁਰੂ ਅਮਰਦਾਸ ਜੀ ਦੀ ਬਾਣੀ ॥ ਅਕਾਲ ਪੁਰਖ ਇੱਕ ਹੈ ਅਤੇ ਸਤਿਗੁਰੂ ਦੀ ਕਿਰਪਾ ਨਾਲ ਮਿਲਦਾ ਹੈ ॥ ਹੇ ਪ੍ਰਭੂ! ਅਸੀਂ ਜੀਵ ਤੇਰੇ (ਦਰ ਦੇ) ਮੰਗਤੇ ਹਾਂ, ਤੂੰ ਸੁਤੰਤਰ ਰਹਿ ਕੇ ਸਭ ਨੂੰ ਦਾਤਾਂ ਦੇਣ ਵਾਲਾ ਹੈਂ ॥ ਹੇ ਪ੍ਰਭੂ! ਮੇਰੇ ਉਤੇ ਦਇਆਵਾਨ ਹੋ ॥ ਮੈਨੂੰ ਮੰਗਤੇ ਨੂੰ ਆਪਣਾ ਨਾਮ ਦੇਹ (ਤਾ ਕਿ) ਮੈਂ ਸਦਾ ਤੇਰੇ ਪ੍ਰੇਮ-ਰੰਗ ਵਿਚ ਰੰਗਿਆ ਰਹਾਂ ॥੧॥ ਹੇ ਪ੍ਰਭੂ! ਮੈਂ ਤੇਰੇ ਸਦਾ ਕਾਇਮ ਰਹਿਣ ਵਾਲੇ ਨਾਮ ਤੋਂ ਸਦਕੇ ਜਾਂਦਾ ਹਾਂ ॥ ਤੂੰ ਸਾਰੇ ਜਗਤ ਦਾ ਮੂਲ ਹੈਂ; ਤੂੰ ਹੀ ਸਭ ਜੀਵਾਂ ਦਾ ਪੈਦਾ ਕਰਨ ਵਾਲਾ ਹੈਂ ਕੋਈ ਹੋਰ (ਤੇਰੇ ਵਰਗਾ) ਨਹੀਂ ਹੈ ॥੧॥ ਰਹਾਉ ॥ ਹੇ ਪ੍ਰਭੂ! ਮੈਨੂੰ ਮਾਇਆ-ਵੇੜ੍ਹੇ ਨੂੰ (ਹੁਣ ਤਕ ਮਰਨ ਦੇ) ਅਨੇਕਾਂ ਗੇੜ ਪੈ ਚੁਕੇ ਹਨ, ਹੁਣ ਤਾਂ ਮੇਰੇ ਉਤੇ ਕੁਝ ਮੇਹਰ ਕਰ ॥੨॥ ਹੇ ਭਾਈ! ਨਾਨਕ ਆਖਦਾ ਹੈ, ਗੁਰੂ ਦੀ ਕਿਰਪਾ ਨਾਲ ਭਰਮ ਦੇ ਪਰਦੇ ਖੁਲ੍ਹ ਜਾਂਦੇ ਹਨ ॥੩॥੧॥੯॥';
+const rahaoExcerpt = hukamnamaExcerpt(bhikhakOriginal, bhikhakTranslation);
+const gurbaniRahaoEnd = bhikhakOriginal.indexOf('॥੧॥ ਰਹਾਉ ॥') + '॥੧॥ ਰਹਾਉ ॥'.length;
+const punjabiRahaoEnd = bhikhakTranslation.indexOf('॥੧॥ ਰਹਾਉ ॥') + '॥੧॥ ਰਹਾਉ ॥'.length;
+assert.equal(rahaoExcerpt.original, bhikhakOriginal.slice(0, gurbaniRahaoEnd),
+  'artwork Gurbani ends after the complete first Rahao section');
+assert.equal(rahaoExcerpt.translation, bhikhakTranslation.slice(0, punjabiRahaoEnd),
+  'artwork Punjabi meaning ends after the matching Rahao section');
+
+const bhikhakHtml = '<div class="su-box-content">' + bhikhakOriginal + '</div>'
+  + '<h3>5. Hukamnama Meaning in Punjabi</h3><p>' + bhikhakTranslation + '</p>';
+const bhikhakManual = parseSikhizmManualArticleContent(bhikhakHtml);
+assert.equal(bhikhakManual.original, bhikhakOriginal, 'manual import keeps the complete source Gurbani');
+assert.equal(bhikhakManual.translation, bhikhakTranslation, 'manual import extracts the complete Punjabi meaning');
+const bhikhakArtwork = hukamnamaExcerpt(bhikhakManual.original, bhikhakManual.translation);
+assert.equal(bhikhakArtwork.original, rahaoExcerpt.original);
+assert.equal(bhikhakArtwork.translation, rahaoExcerpt.translation);
 
 const fullRajTranslation = 'ਹੇ ਨਾਨਕ ਜੀ! ਇਹ ਰਾਜ ਰੂਪ ਧਨ ਤੇ (ਉੱਚੀ) ਕੁਲ ਦਾ ਮਾਣ-ਸਭ ਛਲ-ਰੂਪ ਹੈ। ਜੀਵ ਛਲ ਕਰ ਕੇ ਦੂਜਿਆਂ ਤੇ ਦੂਸ਼ਣ ਲਾ ਲਾ ਕੇ (ਕਈ ਢੰਗਾਂ ਨਾਲ) ਮਾਇਆ ਜੋੜਦੇ ਹਨ, ਪਰ ਪ੍ਰਭੂ ਦੇ ਨਾਮ ਤੋਂ ਬਿਨਾ ਕੋਈ ਭੀ ਚੀਜ਼ ਏਥੋਂ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ ॥੧॥ ਤੁੰਮਾ ਵੇਖਣ ਨੂੰ ਮੈਨੂੰ ਸੋਹਣਾ ਦਿੱਸਿਆ। ਕੀ ਇਹ ਉਕਾਈ ਲੱਗ ਗਈ? ਇਸ ਦਾ ਤਾਂ ਅੱਧੀ ਕੌਡੀ ਭੀ ਮੁੱਲ ਨਹੀਂ ਮਿਲਦਾ। ਹੇ ਨਾਨਕ ਜੀ! ਇਹ ਮਾਇਆ ਜੀਵ ਦੇ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ ॥੨॥ ਉਸ ਮਾਇਆ ਨੂੰ ਇਕੱਠੀ ਕਰਨ ਦਾ ਕੀ ਲਾਭ, ਜੋ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ? ਪ੍ਰਭੂ ਨੂੰ ਵਿਸਾਰਿਆਂ ਮਨ ਪ੍ਰਸੰਨ ਨਹੀਂ ਹੁੰਦਾ। ਹੇ ਪ੍ਰਭੂ! ਕਿਰਪਾ ਕਰ, ਦਇਆ ਕਰ, ਨਾਨਕ ਦਾ ਸਹਿਮ ਦੂਰ ਕਰ ਦੇਹ ॥੧੦॥';
 const manualLoaded = loadedContent({
