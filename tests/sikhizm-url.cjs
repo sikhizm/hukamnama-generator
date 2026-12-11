@@ -84,6 +84,14 @@ assert.equal(bhikhakGurmukhiArtwork.translation, rahaoExcerpt.translation,
 assert.ok(!bhikhakGurmukhiArtwork.original.includes('ਬਹੁਤੇ ਫੇਰ ਪਏ'));
 assert.ok(!bhikhakGurmukhiArtwork.translation.includes('ਮਾਇਆ-ਵੇੜ੍ਹੇ'));
 
+// Also recognise Punjabi-script Gurmukhi meaning labels when WordPress does
+// not render the label as a heading element.
+const bhikhakPunjabiLabelHtml = '<div class="su-box-content">' + bhikhakOriginal + '</div>'
+  + '<div>ਗੁਰਮੁਖੀ ਅਰਥ</div><p>' + bhikhakTranslation + '</p>';
+const bhikhakPunjabiLabelManual = parseSikhizmManualArticleContent(bhikhakPunjabiLabelHtml);
+assert.equal(bhikhakPunjabiLabelManual.translation, bhikhakTranslation,
+  'non-heading Gurmukhi-script label extracts the complete Punjabi meaning');
+
 const fullRajTranslation = 'ਹੇ ਨਾਨਕ ਜੀ! ਇਹ ਰਾਜ ਰੂਪ ਧਨ ਤੇ (ਉੱਚੀ) ਕੁਲ ਦਾ ਮਾਣ-ਸਭ ਛਲ-ਰੂਪ ਹੈ। ਜੀਵ ਛਲ ਕਰ ਕੇ ਦੂਜਿਆਂ ਤੇ ਦੂਸ਼ਣ ਲਾ ਲਾ ਕੇ (ਕਈ ਢੰਗਾਂ ਨਾਲ) ਮਾਇਆ ਜੋੜਦੇ ਹਨ, ਪਰ ਪ੍ਰਭੂ ਦੇ ਨਾਮ ਤੋਂ ਬਿਨਾ ਕੋਈ ਭੀ ਚੀਜ਼ ਏਥੋਂ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ ॥੧॥ ਤੁੰਮਾ ਵੇਖਣ ਨੂੰ ਮੈਨੂੰ ਸੋਹਣਾ ਦਿੱਸਿਆ। ਕੀ ਇਹ ਉਕਾਈ ਲੱਗ ਗਈ? ਇਸ ਦਾ ਤਾਂ ਅੱਧੀ ਕੌਡੀ ਭੀ ਮੁੱਲ ਨਹੀਂ ਮਿਲਦਾ। ਹੇ ਨਾਨਕ ਜੀ! ਇਹ ਮਾਇਆ ਜੀਵ ਦੇ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ ॥੨॥ ਉਸ ਮਾਇਆ ਨੂੰ ਇਕੱਠੀ ਕਰਨ ਦਾ ਕੀ ਲਾਭ, ਜੋ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ? ਪ੍ਰਭੂ ਨੂੰ ਵਿਸਾਰਿਆਂ ਮਨ ਪ੍ਰਸੰਨ ਨਹੀਂ ਹੁੰਦਾ। ਹੇ ਪ੍ਰਭੂ! ਕਿਰਪਾ ਕਰ, ਦਇਆ ਕਰ, ਨਾਨਕ ਦਾ ਸਹਿਮ ਦੂਰ ਕਰ ਦੇਹ ॥੧੦॥';
 const manualLoaded = loadedContent({
   ...rajKaptangContent,
