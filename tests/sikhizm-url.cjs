@@ -64,6 +64,34 @@ const bhikhakArtwork = hukamnamaExcerpt(bhikhakManual.original, bhikhakManual.tr
 assert.equal(bhikhakArtwork.original, rahaoExcerpt.original);
 assert.equal(bhikhakArtwork.translation, rahaoExcerpt.translation);
 
+// The live Sikhizm article layout labels its Punjabi explanation "Hukamnama
+// Meaning in Gurmukhi". Manual import must recognise this real heading format,
+// preserve the complete source, and let the artwork excerpt stop at Rahao.
+const bhikhakGurmukhiHtml = '<div class="su-box-content">' + bhikhakOriginal + '</div>'
+  + '<h3>5. Hukamnama Meaning in Gurmukhi</h3><p>' + bhikhakTranslation + '</p>'
+  + '<h3>English Translation</h3><p>Do not import this section.</p>';
+const bhikhakGurmukhiManual = parseSikhizmManualArticleContent(bhikhakGurmukhiHtml);
+assert.equal(bhikhakGurmukhiManual.original, bhikhakOriginal,
+  'Gurmukhi-heading manual import keeps the complete Gurbani');
+assert.equal(bhikhakGurmukhiManual.translation, bhikhakTranslation,
+  'Gurmukhi-heading manual import extracts the complete Punjabi meaning');
+const bhikhakGurmukhiArtwork = hukamnamaExcerpt(
+  bhikhakGurmukhiManual.original, bhikhakGurmukhiManual.translation);
+assert.equal(bhikhakGurmukhiArtwork.original, rahaoExcerpt.original,
+  'Gurmukhi-heading artwork Gurbani stops at Rahao');
+assert.equal(bhikhakGurmukhiArtwork.translation, rahaoExcerpt.translation,
+  'Gurmukhi-heading artwork meaning stops at the matching Rahao');
+assert.ok(!bhikhakGurmukhiArtwork.original.includes('ਬਹੁਤੇ ਫੇਰ ਪਏ'));
+assert.ok(!bhikhakGurmukhiArtwork.translation.includes('ਮਾਇਆ-ਵੇੜ੍ਹੇ'));
+
+// Also recognise Punjabi-script Gurmukhi meaning labels when WordPress does
+// not render the label as a heading element.
+const bhikhakPunjabiLabelHtml = '<div class="su-box-content">' + bhikhakOriginal + '</div>'
+  + '<div>ਗੁਰਮੁਖੀ ਅਰਥ</div><p>' + bhikhakTranslation + '</p>';
+const bhikhakPunjabiLabelManual = parseSikhizmManualArticleContent(bhikhakPunjabiLabelHtml);
+assert.equal(bhikhakPunjabiLabelManual.translation, bhikhakTranslation,
+  'non-heading Gurmukhi-script label extracts the complete Punjabi meaning');
+
 const fullRajTranslation = 'ਹੇ ਨਾਨਕ ਜੀ! ਇਹ ਰਾਜ ਰੂਪ ਧਨ ਤੇ (ਉੱਚੀ) ਕੁਲ ਦਾ ਮਾਣ-ਸਭ ਛਲ-ਰੂਪ ਹੈ। ਜੀਵ ਛਲ ਕਰ ਕੇ ਦੂਜਿਆਂ ਤੇ ਦੂਸ਼ਣ ਲਾ ਲਾ ਕੇ (ਕਈ ਢੰਗਾਂ ਨਾਲ) ਮਾਇਆ ਜੋੜਦੇ ਹਨ, ਪਰ ਪ੍ਰਭੂ ਦੇ ਨਾਮ ਤੋਂ ਬਿਨਾ ਕੋਈ ਭੀ ਚੀਜ਼ ਏਥੋਂ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ ॥੧॥ ਤੁੰਮਾ ਵੇਖਣ ਨੂੰ ਮੈਨੂੰ ਸੋਹਣਾ ਦਿੱਸਿਆ। ਕੀ ਇਹ ਉਕਾਈ ਲੱਗ ਗਈ? ਇਸ ਦਾ ਤਾਂ ਅੱਧੀ ਕੌਡੀ ਭੀ ਮੁੱਲ ਨਹੀਂ ਮਿਲਦਾ। ਹੇ ਨਾਨਕ ਜੀ! ਇਹ ਮਾਇਆ ਜੀਵ ਦੇ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ ॥੨॥ ਉਸ ਮਾਇਆ ਨੂੰ ਇਕੱਠੀ ਕਰਨ ਦਾ ਕੀ ਲਾਭ, ਜੋ ਨਾਲ ਨਹੀਂ ਜਾਂਦੀ? ਪ੍ਰਭੂ ਨੂੰ ਵਿਸਾਰਿਆਂ ਮਨ ਪ੍ਰਸੰਨ ਨਹੀਂ ਹੁੰਦਾ। ਹੇ ਪ੍ਰਭੂ! ਕਿਰਪਾ ਕਰ, ਦਇਆ ਕਰ, ਨਾਨਕ ਦਾ ਸਹਿਮ ਦੂਰ ਕਰ ਦੇਹ ॥੧੦॥';
 const manualLoaded = loadedContent({
   ...rajKaptangContent,

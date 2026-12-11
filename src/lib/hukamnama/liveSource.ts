@@ -434,7 +434,7 @@ export function parseSikhizmManualArticleContent(html: string): Pick<LiveHukamna
   const headings = [...html.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi)];
   const isPunjabiMeaningHeading = (value: string) => {
     const label = htmlToLines(value).join(" ").replace(/^\d+\.\s*/, "").replace(/\s+/g, " ").trim();
-    return /(?:Punjabi|ਪੰਜਾਬੀ)/iu.test(label)
+    return /(?:Punjabi|Gurmukhi|ਪੰਜਾਬੀ|ਗੁਰਮੁਖੀ)/iu.test(label)
       && /(?:Meaning|Translation|ਅਰਥ|ਵਿਆਖਿਆ|ਅਨੁਵਾਦ)/iu.test(label);
   };
   // Sikhizm pages can expose a short TOC/summary heading before the actual
@@ -447,7 +447,7 @@ export function parseSikhizmManualArticleContent(html: string): Pick<LiveHukamna
   // Some WordPress layouts render the section label in a non-heading wrapper.
   // Fall back to the last explicit Punjabi-meaning label in the article HTML.
   if (translationStart < 0) {
-    const labels = [...html.matchAll(/(?:Hukamnama\s+)?(?:Meaning|Translation)\s+in\s+Punjabi|Punjabi\s+(?:Meaning|Translation)|ਪੰਜਾਬੀ\s+(?:ਅਰਥ|ਵਿਆਖਿਆ|ਅਨੁਵਾਦ)/giu)];
+    const labels = [...html.matchAll(/(?:Hukamnama\s+)?(?:Meaning|Translation)\s+in\s+(?:Punjabi|Gurmukhi)|(?:Punjabi|Gurmukhi)\s+(?:Meaning|Translation)|ਪੰਜਾਬੀ\s+(?:ਅਰਥ|ਵਿਆਖਿਆ|ਅਨੁਵਾਦ)|ਗੁਰਮੁਖੀ\s+(?:ਅਰਥ|ਵਿਆਖਿਆ|ਅਨੁਵਾਦ)/giu)];
     const label = labels.at(-1);
     if (label) translationStart = (label.index ?? 0) + label[0].length;
   }
